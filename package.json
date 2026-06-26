@@ -1,0 +1,14 @@
+{
+  "name": "interviewverse-ai",
+  "version": "1.0.0",
+  "description": "InterviewVerse AI - Full Stack AI Interview Platform",
+  "scripts": {
+    "install:all": "npm install && cd server && npm install && cd ../client && npm install",
+    "dev": "start cmd /k \"cd server && npm run dev\" && start cmd /k \"cd client && npm run dev\"",
+    "dev:server": "cd server && npm run dev",
+    "dev:client": "cd client && npm run dev"
+  },
+  "keywords": ["interview", "ai", "react", "nodejs", "mongodb"],
+  "author": "InterviewVerse AI",
+  "license": "MIT"
+}
