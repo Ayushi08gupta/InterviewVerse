@@ -3,7 +3,6 @@ import ScoreRing from '../ui/ScoreRing';
 
 export default function EvaluationCard({ evaluation, onNext, isLast }) {
   const vm = evaluation?.voiceMetrics || {};
-
   return (
     <motion.div
       initial={{ opacity: 0, y: 12 }}
@@ -40,8 +39,12 @@ export default function EvaluationCard({ evaluation, onNext, isLast }) {
 
       {vm.fillerCount > 0 && (
         <div className="bg-orange-500/10 border border-orange-500/20 rounded-xl p-3">
-          <p className="text-xs text-orange-400 font-semibold mb-1">🗣 Filler words detected: {vm.fillerCount}</p>
-          <p className="text-xs text-gray-400">Words like "um", "uh", "like" reduce interview confidence.</p>
+          <p className="text-xs text-orange-400 font-semibold mb-1">
+            🗣 {vm.fillerCount} filler word{vm.fillerCount > 1 ? 's' : ''} detected
+          </p>
+          <p className="text-xs text-gray-400">
+            Words like "um", "uh", "like" reduce perceived confidence. Try to pause instead.
+          </p>
         </div>
       )}
 

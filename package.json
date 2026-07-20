@@ -8,7 +8,16 @@
     "dev:server": "cd server && npm run dev",
     "dev:client": "cd client && npm run dev"
   },
-  "keywords": ["interview", "ai", "react", "nodejs", "mongodb"],
+  "keywords": [
+    "interview",
+    "ai",
+    "react",
+    "nodejs",
+    "mongodb"
+  ],
   "author": "InterviewVerse AI",
-  "license": "MIT"
+  "license": "MIT",
+  "dependencies": {
+    "@google/genai": "^2.12.0"
+  }
 }

@@ -6,6 +6,7 @@ export function MicButton({ isListening, disabled, onStart, onStop }) {
       whileTap={{ scale: 0.92 }}
       onClick={isListening ? onStop : onStart}
       disabled={disabled}
+      title={isListening ? 'Stop recording' : 'Start recording'}
       className={`relative w-16 h-16 rounded-full flex items-center justify-center text-2xl shadow-lg transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed ${
         isListening
           ? 'bg-red-500 hover:bg-red-600 shadow-red-500/40'
@@ -14,8 +15,8 @@ export function MicButton({ isListening, disabled, onStart, onStop }) {
     >
       {isListening && (
         <motion.div
-          className="absolute inset-0 rounded-full bg-red-400 opacity-40"
-          animate={{ scale: [1, 1.4, 1] }}
+          className="absolute inset-0 rounded-full bg-red-400 opacity-30"
+          animate={{ scale: [1, 1.5, 1] }}
           transition={{ repeat: Infinity, duration: 1.2 }}
         />
       )}
@@ -25,16 +26,13 @@ export function MicButton({ isListening, disabled, onStart, onStop }) {
 }
 
 export function QuestionTimer({ seconds }) {
-  const m = Math.floor(seconds / 60).toString().padStart(2, '0');
-  const s = (seconds % 60).toString().padStart(2, '0');
-  const isWarning = seconds > 120;
-
+  const m    = Math.floor(seconds / 60).toString().padStart(2, '0');
+  const s    = (seconds % 60).toString().padStart(2, '0');
+  const warn = seconds > 120;
   return (
-    <div className={`flex items-center gap-2 px-3 py-1.5 rounded-full glass ${isWarning ? 'border border-red-500/30' : ''}`}>
-      <span className="text-sm">{isWarning ? '⏰' : '⏱'}</span>
-      <span className={`font-mono font-bold text-sm ${isWarning ? 'text-red-400' : 'text-white'}`}>
-        {m}:{s}
-      </span>
+    <div className={`flex items-center gap-2 px-3 py-1.5 rounded-full glass ${warn ? 'border border-red-500/30' : ''}`}>
+      <span className="text-sm">{warn ? '⏰' : '⏱'}</span>
+      <span className={`font-mono font-bold text-sm ${warn ? 'text-red-400' : 'text-white'}`}>{m}:{s}</span>
     </div>
   );
 }

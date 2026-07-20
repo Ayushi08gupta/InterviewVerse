@@ -4,11 +4,29 @@ const questionSchema = new mongoose.Schema({
   text: { type: String, required: true },
   answer: { type: String, default: '' },
   evaluation: {
-    score: { type: Number, default: 0 },
-    feedback: String,
-    strength: String,
-    improvement: String
-  },
+
+    score: {
+        type: Number,
+        default: 0
+    },
+
+    candidateAnswer: {
+        type: String,
+        default: ''
+    },
+
+    framedAnswer: {
+        type: String,
+        default: ''
+    },
+
+    quality: {
+        type: String,
+        enum: ['valid', 'invalid'],
+        default: 'valid'
+    }
+
+},
   difficulty: {
     type: String,
     enum: ['beginner', 'intermediate', 'advanced'],
