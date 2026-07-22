@@ -263,40 +263,6 @@ Open [http://localhost:5173](http://localhost:5173)
 
 ---
 
-## 🚀 Deployment Guide
-
-### Frontend → Vercel
-
-1. Push `client/` to GitHub
-2. Import repo to [vercel.com](https://vercel.com)
-3. Set build command: `npm run build`
-4. Set output dir: `dist`
-5. Add env variable: `VITE_API_URL=https://your-backend.onrender.com`
-
-Update `client/src/services/api.js` baseURL:
-```javascript
-baseURL: import.meta.env.VITE_API_URL || '/api'
-```
-
-### Backend → Render
-
-1. Push `server/` to GitHub
-2. Create new Web Service on [render.com](https://render.com)
-3. Build command: `npm install`
-4. Start command: `npm start`
-5. Add all environment variables from `.env`
-6. Set `NODE_ENV=production`
-7. Set `CLIENT_URL=https://your-app.vercel.app`
-
-### Database → MongoDB Atlas
-
-1. Create free cluster at [mongodb.com/atlas](https://www.mongodb.com/atlas)
-2. Create database user
-3. Whitelist IP: `0.0.0.0/0` (for Render)
-4. Copy connection string to `MONGO_URI`
-
----
-
 ## 🎯 Interview Room Flow
 
 ```
@@ -376,11 +342,5 @@ Edit `server/services/ai.service.js`:
 - `HR_QUESTIONS` — behavioral question bank
 - `MANAGERIAL_QUESTIONS` — leadership question bank
 - `generateTechnicalQuestions()` — tech question bank by skill/level
-
----
-
-## 📄 License
-
-MIT License — Free for personal, academic, and commercial use.
 
 ---
