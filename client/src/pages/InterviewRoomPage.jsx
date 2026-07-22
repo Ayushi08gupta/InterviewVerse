@@ -29,6 +29,8 @@ export default function InterviewRoomPage() {
   const qStartRef    = useRef(Date.now());
   const totalRef     = useRef(null);
   const qRef         = useRef(null);
+  const currentIdxRef = useRef(0);   // always in sync with currentIdx
+  const completingRef = useRef(false);
 
   const {
     isSpeaking, isListening,
@@ -69,6 +71,9 @@ export default function InterviewRoomPage() {
     }
     return () => clearInterval(qRef.current);
   }, [qTimerOn]);
+
+  // keep ref in sync with state
+  useEffect(() => { currentIdxRef.current = currentIdx; }, [currentIdx]);
 
   // ── helpers ───────────────────────────────────────────────────────────────
   const currentQuestion = interview?.questions?.[currentIdx];
@@ -219,10 +224,35 @@ export default function InterviewRoomPage() {
 
 };
 
-  // ── next question or finish ───────────────────────────────────────────────
+  // ── next question or finish ─────────────────────────────────────────────
+  const handleComplete = async () => {
+    if (completingRef.current) return;
+    completingRef.current = true;
+    stopSpeaking();
+    setPhase('completing');
+    try {
+      const res = await interviewAPI.complete(id);
+      const reportId = res.data?.report?._id;
+      if (reportId) {
+        navigate(`/reports/${reportId}`, { replace: true });
+      } else {
+        navigate('/reports', { replace: true });
+      }
+    } catch (err) {
+      console.error('completeInterview error:', err?.response?.data || err.message);
+      toast.error('Failed to complete interview.');
+      completingRef.current = false;
+      setPhase('evaluated');
+    }
+  };
+
   const handleNext = async () => {
-    const updatedInterview = await interviewAPI.getById(id).then(r => r.data.interview).catch(() => interview);
-    const nextIdx = currentIdx + 1;
+    const updatedInterview = await interviewAPI.getById(id)
+      .then(r => r.data.interview)
+      .catch(() => interview);
+
+    // use ref — never stale even inside setTimeout callbacks
+    const nextIdx = currentIdxRef.current + 1;
 
     if (nextIdx >= updatedInterview.questions.length) {
       handleComplete();
@@ -231,22 +261,9 @@ export default function InterviewRoomPage() {
 
     setInterview(updatedInterview);
     setCurrentIdx(nextIdx);
+    currentIdxRef.current = nextIdx;
     setTranscript('');
-
-    // small pause then speak next question
     setTimeout(() => askQuestion(updatedInterview.questions[nextIdx]), 800);
-  };
-
-  const handleComplete = async () => {
-    stopSpeaking();
-    setPhase('completing');
-    try {
-      const res = await interviewAPI.complete(id);
-      navigate(`/reports/${res.data.report._id}`);
-    } catch {
-      toast.error('Failed to complete interview.');
-      setPhase('evaluated');
-    }
   };
 
   const handleAbandon = async () => {

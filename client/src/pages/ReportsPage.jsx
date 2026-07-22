@@ -11,15 +11,21 @@ export default function ReportsPage() {
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
+  const [fetchKey, setFetchKey] = useState(0);
+
+  // force re-fetch every time this page is visited
+  useEffect(() => { setFetchKey(k => k + 1); }, []);
 
   useEffect(() => {
+    if (fetchKey === 0) return;
+    setLoading(true);
     reportAPI.getAll({ page, limit: 10 })
       .then(res => {
         setReports(res.data.reports);
         setTotalPages(res.data.pages);
       })
       .finally(() => setLoading(false));
-  }, [page]);
+  }, [page, fetchKey]);
 
   if (loading) return <div className="flex items-center justify-center h-64"><div className="w-8 h-8 border-2 border-primary-500 border-t-transparent rounded-full animate-spin" /></div>;
 

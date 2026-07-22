@@ -88,11 +88,14 @@ export const interviewAPI = {
 // REPORT APIs
 export const reportAPI = {
 
-  getAll:()=>
-    api.get("/reports"),
+  getAll: (params) =>
+    api.get("/reports", { params }),
 
-  getById:(id)=>
-    api.get(`/reports/${id}`)
+  getById: (id) =>
+    api.get(`/reports/${id}`),
+
+  download: (id) =>
+    api.get(`/reports/${id}/download`, { responseType: 'arraybuffer' })
 
 };
 

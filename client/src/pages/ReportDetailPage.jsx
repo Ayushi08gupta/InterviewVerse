@@ -1,34 +1,22 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
-import { RadarChart, Radar, PolarGrid, PolarAngleAxis, ResponsiveContainer } from 'recharts';
+import { motion } from 'framer-motion';
 import { reportAPI } from '../services/api';
 import Card from '../components/ui/Card';
 import ScoreRing from '../components/ui/ScoreRing';
 import Button from '../components/ui/Button';
 import { toast } from '../components/ui/Toast';
 
-// ─── tiny helpers ─────────────────────────────────────────────────────────────
-
 const scoreColor = (s) => s >= 70 ? 'text-green-400' : s >= 50 ? 'text-yellow-400' : 'text-red-400';
-const barColor  = (s) => s >= 70 ? 'bg-green-500' : s >= 50 ? 'bg-yellow-500' : 'bg-red-500';
+const barColor   = (s) => s >= 70 ? 'bg-green-500'  : s >= 50 ? 'bg-yellow-500'  : 'bg-red-500';
 
 const scoreLabel = (s) => {
-  if (s >= 85) return { text: 'Outstanding',        cls: 'text-green-400' };
-  if (s >= 70) return { text: 'Proficient',          cls: 'text-green-400' };
-  if (s >= 55) return { text: 'Satisfactory',        cls: 'text-yellow-400' };
-  if (s >= 40) return { text: 'Needs Improvement',   cls: 'text-orange-400' };
-  return             { text: 'Insufficient',         cls: 'text-red-400' };
+  if (s >= 85) return { text: 'Outstanding',      cls: 'text-green-400' };
+  if (s >= 70) return { text: 'Proficient',        cls: 'text-green-400' };
+  if (s >= 55) return { text: 'Satisfactory',      cls: 'text-yellow-400' };
+  if (s >= 40) return { text: 'Needs Improvement', cls: 'text-orange-400' };
+  return             { text: 'Insufficient',       cls: 'text-red-400' };
 };
-
-const STATUS = {
-  Strong:           { badge: 'bg-green-500/20 text-green-300 border-green-500/30',   icon: '✅' },
-  'Needs Refinement':{ badge: 'bg-yellow-500/20 text-yellow-300 border-yellow-500/30', icon: '✏️' },
-  Incorrect:        { badge: 'bg-red-500/20 text-red-300 border-red-500/30',          icon: '❌' },
-  Incomplete:       { badge: 'bg-orange-500/20 text-orange-300 border-orange-500/30', icon: '⚠️' },
-};
-
-// ─── sub-components ───────────────────────────────────────────────────────────
 
 const ScoreBar = ({ label, score }) => (
   <div className="flex items-center gap-4">
@@ -45,201 +33,73 @@ const ScoreBar = ({ label, score }) => (
   </div>
 );
 
-const Bullet = ({ items = [], icon, cls }) => (
-  <ul className="space-y-1.5">
-    {items.map((t, i) => (
-      <li key={i} className="flex items-start gap-2 text-sm text-gray-300">
-        <span className={`shrink-0 mt-0.5 text-xs ${cls}`}>{icon}</span>
-        {t}
-      </li>
-    ))}
-  </ul>
-);
-
-// ─── The main coaching card ───────────────────────────────────────────────────
-
-const CoachCard = ({ qa, index }) => {
-  const [open, setOpen] = useState(false);
-  const sl     = scoreLabel(qa.score || 0);
-  const status = STATUS[qa.answerQualityStatus] || STATUS['Needs Refinement'];
-  const isRefine = qa.answerMode === 'refine';
-
-  // What we show as the "coach answer"
-  const coachAnswer = isRefine ? qa.refinedAnswer : qa.idealAnswer;
+// ── Answer Card — the core of the report ─────────────────────────────────────
+const AnswerCard = ({ qa, index }) => {
+  const isStrong   = qa.answerMode === 'refine';
+  const framedAnswer = isStrong ? qa.refinedAnswer : qa.idealAnswer;
+  const tips = qa.improvementSuggestions || [];
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 8 }}
+      initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: index * 0.04 }}
+      transition={{ delay: index * 0.05 }}
       className="border border-white/10 rounded-2xl overflow-hidden bg-white/[0.02]"
     >
-      {/* ── header row ── */}
-      <button
-        onClick={() => setOpen(o => !o)}
-        className="w-full text-left px-5 py-4 flex items-start gap-4 hover:bg-white/[0.04] transition-colors"
-      >
-        <div className="shrink-0 w-9 h-9 rounded-full bg-primary-500/20 flex items-center justify-center text-sm font-bold text-primary-400">
+      {/* question header */}
+      <div className="px-5 py-4 border-b border-white/10 flex items-start gap-3">
+        <div className="shrink-0 w-8 h-8 rounded-full bg-primary-500/20 flex items-center justify-center text-sm font-bold text-primary-400">
           {index + 1}
         </div>
+        <p className="text-sm font-semibold text-white leading-snug pt-1">{qa.question}</p>
+      </div>
 
-        <div className="flex-1 min-w-0">
-          <p className="text-sm font-semibold text-white leading-snug">{qa.question}</p>
-          <div className="flex flex-wrap items-center gap-2 mt-1.5">
-            <span className={`inline-flex items-center gap-1 text-xs px-2 py-0.5 rounded-full border ${status.badge}`}>
-              {status.icon} {qa.answerQualityStatus}
-            </span>
-            <span className={`text-xs px-2 py-0.5 rounded-full border ${
-              isRefine
-                ? 'bg-blue-500/15 text-blue-300 border-blue-500/30'
-                : 'bg-purple-500/15 text-purple-300 border-purple-500/30'
-            }`}>
-              {isRefine ? '✏️ Your answer, improved' : '🎯 Correct answer provided'}
-            </span>
+      <div className="px-5 py-5 space-y-4">
+
+        {/* YOUR ANSWER */}
+        <div>
+          <p className="text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">Your Answer</p>
+          <div className="bg-white/5 border border-white/10 rounded-xl p-4 text-sm text-gray-300 leading-relaxed whitespace-pre-line">
+            {qa.answer && qa.answer.trim() ? qa.answer : <span className="italic text-gray-500">No answer recorded</span>}
           </div>
         </div>
 
-        <div className="shrink-0 text-right ml-2">
-          <p className={`text-lg font-bold ${scoreColor(qa.score || 0)}`}>
-            {qa.score || 0}<span className="text-xs text-gray-500">/100</span>
-          </p>
-          <p className={`text-xs font-medium ${sl.cls}`}>{sl.text}</p>
+        {/* FRAMED ANSWER */}
+        <div>
+          <div className="flex items-center gap-2 mb-2">
+            <p className="text-xs font-bold text-green-400 uppercase tracking-widest">
+              {isStrong ? '✏️ How You Should Have Said It' : '🎯 Ideal Answer'}
+            </p>
+            <span className="text-xs text-gray-500">
+              {isStrong ? '— your answer, reframed professionally' : '— how a strong candidate would answer'}
+            </span>
+          </div>
+          <div className="bg-gradient-to-br from-green-500/10 to-primary-500/5 border border-green-500/20 rounded-xl p-4 text-sm text-gray-200 leading-7 whitespace-pre-line">
+            {framedAnswer || <span className="italic text-gray-500">AI coaching not available for this answer</span>}
+          </div>
         </div>
-        <span className="text-gray-500 ml-1 mt-1 text-sm">{open ? '▲' : '▼'}</span>
-      </button>
 
-      {/* ── expanded coaching panel ── */}
-      <AnimatePresence>
-        {open && (
-          <motion.div
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: 'auto', opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.25 }}
-            className="overflow-hidden"
-          >
-            <div className="px-5 pb-6 pt-4 space-y-5 border-t border-white/10">
-
-              {/* 1 — Your answer */}
-              <div>
-                <p className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">📝 Your Answer</p>
-                <div className="bg-white/5 rounded-xl p-4 text-sm text-gray-300 leading-relaxed whitespace-pre-line border border-white/10">
-                  {qa.answer || '(no answer recorded)'}
-                </div>
-              </div>
-
-              {/* 2a — CORRECT mode: show what was wrong + what was expected */}
-              {!isRefine && (
-                <div className="space-y-3">
-                  {qa.issueExplanation && (
-                    <div className="flex items-start gap-3 p-4 bg-red-500/10 border border-red-500/20 rounded-xl">
-                      <span className="text-red-400 text-lg shrink-0">🚫</span>
-                      <div>
-                        <p className="text-xs font-bold text-red-400 uppercase tracking-widest mb-1">Issue Identified</p>
-                        <p className="text-sm text-red-200 leading-relaxed">{qa.issueExplanation}</p>
-                      </div>
-                    </div>
-                  )}
-                  {qa.whatInterviewerExpected && (
-                    <div className="flex items-start gap-3 p-4 bg-blue-500/10 border border-blue-500/20 rounded-xl">
-                      <span className="text-blue-400 text-lg shrink-0">🎙️</span>
-                      <div>
-                        <p className="text-xs font-bold text-blue-400 uppercase tracking-widest mb-1">What the Interviewer Expected</p>
-                        <p className="text-sm text-blue-200 leading-relaxed">{qa.whatInterviewerExpected}</p>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* 2b — REFINE mode: analysis grid */}
-              {isRefine && (
-                <div className="grid md:grid-cols-3 gap-4">
-                  {qa.whatYouDidWell?.length > 0 && (
-                    <div className="border-l-4 border-green-500 pl-3">
-                      <p className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">✅ What You Did Well</p>
-                      <Bullet items={qa.whatYouDidWell} icon="✓" cls="text-green-400" />
-                    </div>
-                  )}
-                  {qa.whatWasMissing?.length > 0 && (
-                    <div className="border-l-4 border-yellow-500 pl-3">
-                      <p className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">⚠️ What Was Missing</p>
-                      <Bullet items={qa.whatWasMissing} icon="✗" cls="text-yellow-400" />
-                    </div>
-                  )}
-                  {qa.mistakes?.length > 0 && (
-                    <div className="border-l-4 border-red-500 pl-3">
-                      <p className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">🚫 Mistakes</p>
-                      <Bullet items={qa.mistakes} icon="!" cls="text-red-400" />
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* 3 — The coach answer (refined or correct) */}
-              {coachAnswer && (
-                <div>
-                  <div className="flex items-center gap-2 mb-3 flex-wrap">
-                    <p className={`text-xs font-bold uppercase tracking-widest ${isRefine ? 'text-blue-400' : 'text-purple-400'}`}>
-                      {isRefine ? '✏️ How You Should Have Said It' : '🎯 How a Strong Candidate Would Answer'}
-                    </p>
-                    <span className={`text-xs px-2 py-0.5 rounded-full ${
-                      isRefine ? 'bg-blue-500/20 text-blue-300' : 'bg-purple-500/20 text-purple-300'
-                    }`}>
-                      {isRefine ? 'Based on your answer — reframed professionally' : 'Personalised to your background'}
-                    </span>
-                  </div>
-                  <div className={`rounded-xl p-5 text-sm text-gray-200 leading-7 whitespace-pre-line border ${
-                    isRefine
-                      ? 'bg-gradient-to-br from-blue-500/10 to-primary-500/5 border-blue-500/20'
-                      : 'bg-gradient-to-br from-purple-500/10 to-primary-500/5 border-purple-500/20'
-                  }`}>
-                    {coachAnswer}
-                  </div>
-                </div>
-              )}
-
-              {/* 4 — Why this is better + how to improve */}
-              <div className="grid md:grid-cols-2 gap-4">
-                {qa.whyIdealIsBetter?.length > 0 && (
-                  <div className="border-l-4 border-green-500 pl-3">
-                    <p className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">💡 Why This Answer Is Better</p>
-                    <Bullet items={qa.whyIdealIsBetter} icon="✓" cls="text-green-400" />
-                  </div>
-                )}
-                {qa.improvementSuggestions?.length > 0 && (
-                  <div className="border-l-4 border-primary-500 pl-3">
-                    <p className="text-xs font-bold text-gray-400 uppercase tracking-widest mb-2">🔧 How to Improve</p>
-                    <Bullet items={qa.improvementSuggestions} icon="→" cls="text-primary-400" />
-                  </div>
-                )}
-              </div>
-
-              {/* 5 — Coach reasoning (subtle) */}
-              {qa.reasoning && (
-                <div className="flex items-start gap-2 p-3 bg-white/5 rounded-xl border border-white/10">
-                  <span className="text-gray-500 shrink-0 text-sm">🧠</span>
-                  <p className="text-xs text-gray-500 leading-relaxed italic">
-                    <span className="font-semibold text-gray-400">Coach note: </span>
-                    {qa.reasoning}
-                  </p>
-                </div>
-              )}
-
-            </div>
-          </motion.div>
+        {/* TIPS */}
+        {tips.length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            {tips.map((tip, i) => (
+              <span key={i} className="text-xs bg-primary-500/10 text-primary-300 border border-primary-500/20 px-3 py-1.5 rounded-full">
+                💡 {tip}
+              </span>
+            ))}
+          </div>
         )}
-      </AnimatePresence>
+
+      </div>
     </motion.div>
   );
 };
 
-// ─── Main page ────────────────────────────────────────────────────────────────
-
+// ── Main page ─────────────────────────────────────────────────────────────────
 export default function ReportDetailPage() {
   const { id } = useParams();
-  const [report, setReport]       = useState(null);
-  const [loading, setLoading]     = useState(true);
+  const [report, setReport]           = useState(null);
+  const [loading, setLoading]         = useState(true);
   const [downloading, setDownloading] = useState(false);
 
   useEffect(() => {
@@ -252,7 +112,7 @@ export default function ReportDetailPage() {
   const handleDownload = async () => {
     setDownloading(true);
     try {
-      const res = await reportAPI.download(id);
+      const res  = await reportAPI.download(id);
       const blob = new Blob([res.data], { type: 'application/pdf' });
       const url  = URL.createObjectURL(blob);
       const a    = document.createElement('a');
@@ -281,28 +141,19 @@ export default function ReportDetailPage() {
     </div>
   );
 
-  const radarData = [
-    { skill: 'Technical',      score: report.scores?.technical      || 0 },
-    { skill: 'Communication',  score: report.scores?.communication  || 0 },
-    { skill: 'Confidence',     score: report.scores?.confidence     || 0 },
-    { skill: 'Clarity',        score: report.scores?.clarity        || 0 },
-    { skill: 'Problem Solving',score: report.scores?.problemSolving || 0 },
-    { skill: 'Leadership',     score: report.scores?.leadership     || 0 },
-  ];
-
   const sl = scoreLabel(report.scores?.overall || 0);
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6 pb-12">
+    <div className="max-w-3xl mx-auto space-y-8 pb-12">
 
-      {/* header */}
-      <div className="flex items-center justify-between flex-wrap gap-4">
+      {/* ── Header ── */}
+      <div className="flex items-start justify-between flex-wrap gap-4">
         <div>
           <Link to="/reports" className="text-sm text-gray-400 hover:text-white mb-2 inline-block">← All Reports</Link>
           <h1 className="text-2xl font-bold text-white capitalize">
-            {report.interviewType} Interview — Coaching Report
+            {report.interviewType} Interview Report
           </h1>
-          <p className="text-gray-400 mt-1">
+          <p className="text-gray-400 mt-1 text-sm">
             {new Date(report.interviewDate || report.createdAt).toLocaleDateString('en-US', {
               weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
             })}
@@ -311,140 +162,91 @@ export default function ReportDetailPage() {
         <Button onClick={handleDownload} loading={downloading} variant="outline">📄 Download PDF</Button>
       </div>
 
-      {/* overall score */}
+      {/* ── Overall Score ── */}
       <Card className="flex flex-col sm:flex-row items-center gap-8">
         <div className="text-center shrink-0">
-          <ScoreRing score={report.scores?.overall || 0} size={120} strokeWidth={8} />
+          <ScoreRing score={report.scores?.overall || 0} size={110} strokeWidth={8} />
           <p className="text-sm text-gray-400 mt-2">Overall Score</p>
           <p className={`text-sm font-bold mt-1 ${sl.cls}`}>{sl.text}</p>
         </div>
-        <div className="flex-1 space-y-4 w-full">
-          <ScoreBar label="Technical"      score={report.scores?.technical      || 0} />
-          <ScoreBar label="Communication"  score={report.scores?.communication  || 0} />
-          <ScoreBar label="Confidence"     score={report.scores?.confidence     || 0} />
-          <ScoreBar label="Clarity"        score={report.scores?.clarity        || 0} />
-          <ScoreBar label="Problem Solving"score={report.scores?.problemSolving || 0} />
-          <ScoreBar label="Leadership"     score={report.scores?.leadership     || 0} />
+        <div className="flex-1 space-y-3 w-full">
+          <ScoreBar label="Technical"       score={report.scores?.technical      || 0} />
+          <ScoreBar label="Communication"   score={report.scores?.communication  || 0} />
+          <ScoreBar label="Confidence"      score={report.scores?.confidence     || 0} />
+          <ScoreBar label="Clarity"         score={report.scores?.clarity        || 0} />
+          <ScoreBar label="Problem Solving" score={report.scores?.problemSolving || 0} />
+          <ScoreBar label="Leadership"      score={report.scores?.leadership     || 0} />
         </div>
       </Card>
 
-      {/* radar + strengths/weaknesses */}
-      <div className="grid md:grid-cols-2 gap-6">
+      {/* ── Strengths ── */}
+      {report.strengths?.length > 0 && (
         <Card>
-          <h3 className="font-bold text-white mb-4">📊 Skill Radar</h3>
-          <ResponsiveContainer width="100%" height={220}>
-            <RadarChart data={radarData}>
-              <PolarGrid stroke="rgba(255,255,255,0.1)" />
-              <PolarAngleAxis dataKey="skill" tick={{ fill: '#9ca3af', fontSize: 10 }} />
-              <Radar name="Score" dataKey="score" stroke="#6366f1" fill="#6366f1" fillOpacity={0.25} />
-            </RadarChart>
-          </ResponsiveContainer>
-        </Card>
-
-        <div className="space-y-4">
-          {report.strengths?.length > 0 && (
-            <Card>
-              <h3 className="font-bold text-green-400 mb-3">💪 Strengths</h3>
-              <ul className="space-y-2">
-                {report.strengths.map((s, i) => (
-                  <li key={i} className="flex items-start gap-2 text-sm text-gray-300">
-                    <span className="text-green-400 mt-0.5">✓</span> {s}
-                  </li>
-                ))}
-              </ul>
-            </Card>
-          )}
-          {report.weaknesses?.length > 0 && (
-            <Card>
-              <h3 className="font-bold text-yellow-400 mb-3">⚠️ Areas to Improve</h3>
-              <ul className="space-y-2">
-                {report.weaknesses.map((w, i) => (
-                  <li key={i} className="flex items-start gap-2 text-sm text-gray-300">
-                    <span className="text-yellow-400 mt-0.5">→</span> {w}
-                  </li>
-                ))}
-              </ul>
-            </Card>
-          )}
-        </div>
-      </div>
-
-      {/* recommendations */}
-      {report.recommendations?.length > 0 && (
-        <Card>
-          <h3 className="font-bold text-primary-400 mb-4">🎯 Recommendations</h3>
-          <div className="grid md:grid-cols-3 gap-4">
-            {report.recommendations.map((r, i) => (
-              <div key={i} className="glass p-4 rounded-xl">
-                <div className="w-8 h-8 rounded-full bg-primary-500/20 flex items-center justify-center text-sm font-bold text-primary-400 mb-2">
-                  {i + 1}
-                </div>
-                <p className="text-sm text-gray-300">{r}</p>
-              </div>
+          <h2 className="text-lg font-bold text-green-400 mb-4">💪 Strengths</h2>
+          <ul className="space-y-3">
+            {report.strengths.map((s, i) => (
+              <li key={i} className="flex items-start gap-3">
+                <span className="shrink-0 w-6 h-6 rounded-full bg-green-500/20 flex items-center justify-center text-green-400 text-xs font-bold mt-0.5">✓</span>
+                <p className="text-sm text-gray-300 leading-relaxed">{s}</p>
+              </li>
             ))}
-          </div>
+          </ul>
         </Card>
       )}
 
-      {/* ── Question-by-question coaching ── */}
+      {/* ── Weaknesses ── */}
+      {report.weaknesses?.length > 0 && (
+        <Card>
+          <h2 className="text-lg font-bold text-yellow-400 mb-4">⚠️ Areas to Improve</h2>
+          <ul className="space-y-3">
+            {report.weaknesses.map((w, i) => (
+              <li key={i} className="flex items-start gap-3">
+                <span className="shrink-0 w-6 h-6 rounded-full bg-yellow-500/20 flex items-center justify-center text-yellow-400 text-xs font-bold mt-0.5">!</span>
+                <p className="text-sm text-gray-300 leading-relaxed">{w}</p>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+
+      {/* ── Answer Review ── */}
       {report.questionsAnalysis?.length > 0 && (
         <div>
-          <div className="flex items-center gap-3 mb-2">
-            <h2 className="text-xl font-bold text-white">🧠 Answer Coaching</h2>
-            <span className="text-xs bg-primary-500/20 text-primary-300 px-3 py-1 rounded-full">
-              {report.questionsAnalysis.length} questions
-            </span>
+          <div className="mb-4">
+            <h2 className="text-lg font-bold text-white">📝 Answer Review</h2>
+            <p className="text-sm text-gray-400 mt-1">
+              Your answer vs how it should have been said — study these to improve fast.
+            </p>
           </div>
-          <p className="text-sm text-gray-400 mb-4">
-            Each card shows your answer, what was missing, and exactly how you should have said it —
-            refined from your own words where possible, or a personalised example where needed.
-          </p>
-          <div className="space-y-3">
+          <div className="space-y-4">
             {report.questionsAnalysis.map((qa, i) => (
-              <CoachCard key={i} qa={qa} index={i} />
+              <AnswerCard key={i} qa={qa} index={i} />
             ))}
           </div>
         </div>
       )}
 
-      {/* learning roadmap */}
-      {report.learningRoadmap?.length > 0 && (
+      {/* ── Recommendations ── */}
+      {report.recommendations?.length > 0 && (
         <Card>
-          <h3 className="font-bold text-purple-400 mb-4">🗺️ Personalized Learning Roadmap</h3>
-          <div className="space-y-3">
-            {report.learningRoadmap.map((step, i) => (
-              <div key={i} className="flex items-start gap-4">
-                <div className="shrink-0 w-7 h-7 rounded-full bg-purple-500/20 flex items-center justify-center text-xs font-bold text-purple-400">
-                  {i + 1}
-                </div>
-                <p className="text-sm text-gray-300 pt-1">{step}</p>
-              </div>
+          <h2 className="text-lg font-bold text-primary-400 mb-4">🎯 Recommendations</h2>
+          <ul className="space-y-3">
+            {report.recommendations.map((r, i) => (
+              <li key={i} className="flex items-start gap-3">
+                <span className="shrink-0 w-6 h-6 rounded-full bg-primary-500/20 flex items-center justify-center text-primary-400 text-xs font-bold mt-0.5">{i + 1}</span>
+                <p className="text-sm text-gray-300 leading-relaxed">{r}</p>
+              </li>
             ))}
-          </div>
+          </ul>
         </Card>
       )}
 
-      {/* recruiter perspective */}
+      {/* ── Recruiter Perspective ── */}
       {report.recruiterPerspective && (
         <Card>
-          <h3 className="font-bold text-primary-400 mb-3">👔 Recruiter Perspective</h3>
+          <h2 className="text-lg font-bold text-primary-400 mb-3">👔 Recruiter Perspective</h2>
           <div className="bg-white/5 rounded-xl p-5 border border-white/10">
             <p className="text-sm text-gray-300 leading-7 italic">"{report.recruiterPerspective}"</p>
-          </div>
-        </Card>
-      )}
-
-      {/* practice areas */}
-      {report.practiceAreas?.length > 0 && (
-        <Card>
-          <h3 className="font-bold text-yellow-400 mb-4">⭐ Recommended Practice Areas</h3>
-          <div className="space-y-2">
-            {report.practiceAreas.map((area, i) => (
-              <div key={i} className="flex items-start gap-3 p-3 glass rounded-xl">
-                <span className="text-yellow-400 text-sm mt-0.5">★</span>
-                <p className="text-sm text-gray-300">{area}</p>
-              </div>
-            ))}
           </div>
         </Card>
       )}
